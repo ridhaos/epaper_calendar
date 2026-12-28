@@ -166,10 +166,7 @@ bool BatteryManager::update()
 {
     battery.voltage = readBatteryVoltage();
 
-    battery.usbVoltage = readUSBVoltage();
-
-    battery.usbConnected =
-        detectUSB(battery.usbVoltage);
+    battery.usbConnected = detectUSB(readUSBVoltage());
 
     // Plausibility check, not a battery safety mechanism
     battery.valid =
@@ -180,7 +177,6 @@ bool BatteryManager::update()
     if (!battery.valid)
     {
         battery.percentage = 0;
-        battery.remainingCapacity = 0;
 
         DEBUG_PRINTLN("Invalid battery measurement");
 
@@ -189,9 +185,6 @@ bool BatteryManager::update()
 
     battery.percentage =
         calculatePercentage(battery.voltage);
-
-    battery.remainingCapacity =
-        (BAT_CAPACITY_MAH * battery.percentage) / 100;
 
     return true;
 }

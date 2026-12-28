@@ -34,8 +34,6 @@ struct WeatherData {
     int id;
     int humidity;
     String iconCode;
-    String description;
-    String city;
     bool valid;
 };
 
@@ -46,13 +44,11 @@ struct DateTimeData {
     int year;
     int weekday;
 
-    String weekdayName;
     bool valid;
 };
 
 class ApiManager {
 public:
-    bool connectWiFi();
     bool syncDateTime();
     bool updateWeather();
 

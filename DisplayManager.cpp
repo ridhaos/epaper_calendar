@@ -85,7 +85,7 @@ static const char* meteoCourteFR(int conditionId)
 
 // Convert antialiased glyph pixels into
 // clean pixels supported by our 3-colour panel.
-static void arabicPixel(void* ctx, int x, int y, uint8_t alpha)
+static void arabicPixel(void*, int x, int y, uint8_t alpha)
 {
     // Threshold: discard weak antialiased pixels.
     // Draw only sufficiently solid glyph pixels.
@@ -171,13 +171,6 @@ static float calculate(time_t utcTime){
   return static_cast<float>(phase);
 }
 
-static float illumination(float phase)
-{
-        const float angle =
-            phase * 2.0f * PI;
-
-        return 0.5f * (1.0f - cosf(angle));
-}
 
 
 /*
@@ -562,7 +555,7 @@ void DisplayManager::qrCodeCallback(
 {
     int size = esp_qrcode_get_size(qrcode);
 
-    const int quietZone = 4;
+    const int quietZone = QR_QUIET_ZONE;
 
     int totalSize =
         (size + 2 * quietZone) * qrScale;
@@ -603,7 +596,7 @@ void DisplayManager::drawQRCode(const String& content, int16_t x, int16_t y, uin
         ESP_QRCODE_CONFIG_DEFAULT();
 
     config.display_func = qrCodeCallback;
-    config.max_qrcode_version = 4;
+    config.max_qrcode_version = QR_VERSION;
     config.qrcode_ecc_level = ESP_QRCODE_ECC_LOW;
 
     esp_err_t result = esp_qrcode_generate(
@@ -656,7 +649,7 @@ void DisplayManager::drawWiFiConfigScreen(const String& wifiQRCode, const String
             wifiQRCode,
             118,
             88,
-            4
+            QR_MODULE_SIZE
         );
 
 

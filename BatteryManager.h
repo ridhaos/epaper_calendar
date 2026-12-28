@@ -7,10 +7,8 @@
 struct BatteryData
 {
     float voltage;
-    float usbVoltage;
 
     uint8_t percentage;
-    uint16_t remainingCapacity;
 
     bool usbConnected;
     bool valid;

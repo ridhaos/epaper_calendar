@@ -82,10 +82,6 @@ bool updateDashBoard()
     DateTimeData date = api.getDateTime();
     PrayerData prayer = api.getPrayerData();
     HijriData hijri = api.getHijriData();
-    batteryManager.update();
-
-    BatteryData battery =
-        batteryManager.getBatteryData();
 
     if (date.valid && weatherOk && prayerOk)
     {
@@ -136,7 +132,7 @@ void showReading()
 
     display.drawReadingScreen(content);
 
-    // Lecture visible pendant 60 min.
+    // Lecture visible pendant 60 s.
     ReadingPower::sleepReading();
 }
 
@@ -176,7 +172,7 @@ void showCalendar()
 
 void setup()
 {
-    DEBUG_BEGIN(115200);
+    DEBUG_BEGIN(SERIAL_BAUDRATE);
 
     delay(1000);
 
@@ -220,11 +216,6 @@ void setup()
         showCalendar();
     }
 
-    // Deep sleep disabled during validation
-    // esp_sleep_enable_timer_wakeup(
-    //     TIME_TO_SLEEP * US_TO_S_FACTOR
-    // );
-    // esp_deep_sleep_start();
 }
 
 

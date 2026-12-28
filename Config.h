@@ -24,8 +24,6 @@
 #define AP_SSID                 "Yawmia_Arbi_ridhaos"
 #define AP_PASSWORD             "ridhaos123"
 
-#define AP_IP_ADDRESS           "192.168.4.1"
-
 #define WIFI_CONNECT_TIMEOUT_S  15
 #define WIFI_PORTAL_TIMEOUT_S   500
 
@@ -41,7 +39,6 @@
 * Configure Hour deepsleep
 */
 
-#define US_TO_S_FACTOR  1000000ULL // micro Second to Second factor
 #define TIME_TO_SLEEP   3600       //TIME ESP32 will go to sleep
 
 /*
@@ -65,19 +62,12 @@
 #define SERIAL_BAUDRATE 115200
 
 
-// Wi-Fi credentials
-#define WIFI_SSID       ""
-#define WIFI_PASSWORD   ""
-
 // OpenWeatherMap
 #define WEATHER_API_KEY "YOUR_WEATHER_API_KEY"
 
 // Antibes, France
 #define LATITUDE_POS     43.5804
 #define LONGITUDE_POS     7.1251
-
-// Weather refresh interval
-#define WEATHER_UPDATE_INTERVAL 600000UL
 
 #define PRAYER_METHOD         12
 #define PRAYER_SCHOOL         0
@@ -89,8 +79,6 @@
 
 
 // For Battery Charger
-#define BAT_CAPACITY_MAH      1500
-
 #define BAT_R1_OHM            1000000.0f
 #define BAT_R2_OHM            1000000.0f
 

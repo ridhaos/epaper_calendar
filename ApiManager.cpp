@@ -9,39 +9,6 @@
 #include <ArduinoJson.h>
 
 // --------------------------------------------------
-// Wi-Fi connection
-// --------------------------------------------------
-
-bool ApiManager::connectWiFi()
-{
-    DEBUG_PRINTLN("Connecting to WiFi...");
-
-    WiFi.mode(WIFI_STA);
-    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-
-    unsigned long start = millis();
-
-    while (WiFi.status() != WL_CONNECTED &&
-           millis() - start < 20000)
-    {
-        delay(500);
-        DEBUG_PRINT(".");
-    }
-
-    if (WiFi.status() != WL_CONNECTED)
-    {
-        DEBUG_PRINTLN("\nWiFi connection failed");
-        return false;
-    }
-
-    DEBUG_PRINTLN("\nWiFi connected!");
-    DEBUG_PRINT("IP address: ");
-    DEBUG_PRINTLN(WiFi.localIP());
-
-    return true;
-}
-
-// --------------------------------------------------
 // NTP date and time synchronisation
 // --------------------------------------------------
 
@@ -86,15 +53,6 @@ void ApiManager::updateLocalDateTime()
         return;
     }
 
-    const char* weekdays[] = {
-        "Sunday",
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday"
-    };
 
     dateTime.day = timeInfo.tm_mday;
     dateTime.month = timeInfo.tm_mon + 1;
@@ -102,7 +60,6 @@ void ApiManager::updateLocalDateTime()
 
     // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
     dateTime.weekday = timeInfo.tm_wday;
-    dateTime.weekdayName = weekdays[timeInfo.tm_wday];
 
     dateTime.valid = true;
 }
@@ -182,13 +139,9 @@ bool ApiManager::updateWeather()
 
     weather.humidity = doc["main"]["humidity"] | 0;
 
-    weather.id = doc["weather"]["id"] | 0;
-
-    weather.description = doc["weather"][0]["description"] | "Unknown";
+    weather.id = doc["weather"][0]["id"] | 0;
 
     weather.iconCode = doc["weather"][0]["icon"] | "0";
-
-    weather.city = doc["name"] | "Unknown";
 
     weather.valid = true;
 
