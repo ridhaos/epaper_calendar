@@ -4,6 +4,9 @@
 #include "BatteryManager.h"
 #include "WifiManagerCalendar.h"
 #include "Config.h"
+#include "ReadingManager.h"
+#include "ReadingPower.h"
+#include <WiFi.h>
 
 RTC_DATA_ATTR int bootCount = 0;
 
@@ -11,6 +14,28 @@ DisplayManager display;
 ApiManager api;
 BatteryManager batteryManager;
 WifiManagerCalendar network;
+ReadingManager readingManager;
+
+
+// Connexion uniquement aux identifiants
+// sauvegardés, sans portail de configuration.
+bool connectSavedWiFi()
+{
+    WiFi.mode(WIFI_STA);
+    WiFi.begin();
+
+    uint32_t start = millis();
+
+    while (WiFi.status() != WL_CONNECTED)
+    {
+        if (millis() - start >= 12000)
+            return false;
+
+        delay(200);
+    }
+    return true;
+}
+
 
 bool checkLowBattery()
 {
@@ -48,7 +73,7 @@ bool checkLowBattery()
     return true; // Normalement jamais atteint
 }
 
-void updateDashBoard()
+bool updateDashBoard()
 {
     bool weatherOk = api.updateWeather();
     bool prayerOk = api.updatePrayerAndHijri();
@@ -72,11 +97,80 @@ void updateDashBoard()
         );
 
         display.sleep();
+        return true;
     }
     else
     {
         DEBUG_PRINTLN("Dashboard update failed");
+        return false;
     }
+}
+
+// Affichage du contenu aléatoire
+void showReading()
+{
+    ReadingContent content;
+
+    if (connectSavedWiFi())
+    {
+        readingManager.fetchRandom(content);
+    }
+
+    WiFi.disconnect(true);
+    WiFi.mode(WIFI_OFF);
+
+    // Secours lorsque les API sont indisponibles.
+    if (!content.valid)
+    {
+        content.text =
+            "وَقُل رَّبِّ زِدْنِي عِلْمًا";
+
+        content.source =
+            "سورة طه، الآية ١١٤";
+
+        content.category =
+            "آية قرآنية";
+
+        content.valid = true;
+    }
+
+    display.drawReadingScreen(content);
+
+    // Lecture visible pendant 60 min.
+    ReadingPower::sleepReading();
+}
+
+// Affichage normal du calendrier
+void showCalendar()
+{
+    Serial.println("MODE CALENDRIER");
+
+    bool success = false;
+
+    // WiFiManager est utilisé normalement
+    // pour conserver le QR de configuration.
+    if (network.connectWiFi(display))
+    {
+        if (api.syncDateTime())
+        {
+            success = updateDashBoard();
+        }
+    }
+
+    network.disconnect();
+
+    if (!success)
+    {
+        Serial.println(
+            "Echec mise a jour calendrier"
+        );
+    }
+
+    ReadingPower::sleepCalendar(
+        success
+          ? CALENDAR_REFRESH_SECONDS
+          : WIFI_RETRY_SECONDS
+    );
 }
 
 
@@ -86,9 +180,22 @@ void setup()
 
     delay(1000);
 
+    // Use External Ant
+    pinMode(3, OUTPUT);
+    digitalWrite(3, LOW);
+    pinMode(14, OUTPUT);
+    digitalWrite(14, HIGH);
+    
+
     bootCount++;
 
     DEBUG_PRINTF("Boot count: %d\n", bootCount);
+
+     // Initialisation du bouton
+    ReadingPower::begin();
+
+    // Déterminer le type de réveil
+    ReadingPower::Action action = ReadingPower::getNextAction();
 
     // Initialize battery management
     batteryManager.begin();
@@ -104,31 +211,14 @@ void setup()
     // Uncomment only to test QR configuration
     // network.resetSettings();
 
-    // Connect to Wi-Fi or display configuration QR
-    if (!network.connectWiFi(display))
+    if (action == ReadingPower::Action::READING)
     {
-        DEBUG_PRINTLN("WiFi connection failed");
-
-        network.disconnect();
-
-        return;
+        showReading();
     }
-
-    // Synchronize date and time
-    if (!api.syncDateTime())
+    else
     {
-        DEBUG_PRINTLN("NTP synchronization failed");
-
-        network.disconnect();
-
-        return;
+        showCalendar();
     }
-
-    // Display our existing calendar
-    updateDashBoard();
-
-    // Disable Wi-Fi
-    network.disconnect();
 
     // Deep sleep disabled during validation
     // esp_sleep_enable_timer_wakeup(

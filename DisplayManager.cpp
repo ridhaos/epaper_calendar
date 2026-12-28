@@ -1,21 +1,18 @@
 #include <qrcode.h>
 
 #include <sys/_stdint.h>
-#include "GxEPD2.h"
-#include "DisplayManager.h"
-#include "Config.h"
-#include "bitmaps.h"
-
 #include <SPI.h>
 #include <GxEPD2_3C.h>
 #include <Dal.h>
-// #include "fonts/DalNoto22_sub.h"
-// #include "fonts/DalNoto18_sub.h"
-// #include "fonts/DalNoto14_sub.h"
 #include <fonts/DalNoto22.h>
 #include <fonts/DalNoto18.h>
 #include <fonts/DalNoto14.h>
 
+#include "GxEPD2.h"
+#include "DisplayManager.h"
+#include "ReadingManager.h"
+#include "Config.h"
+#include "bitmaps.h"
 
 // Init Static Variable
 int16_t DisplayManager::qrX = 0;
@@ -773,3 +770,148 @@ void DisplayManager::drawLowBatteryScreen(float voltage, uint8_t percentage)
 
     display.hibernate();
 }
+
+
+static DalText readingText(&DalNoto22);
+
+// Callback de rendu Dal vers GxEPD2
+static void readingPixel(
+    void* ctx,
+    int x,
+    int y,
+    uint8_t alpha)
+{
+    (void)ctx;
+
+    if (x < 0 || x >= 400 ||
+        y < 0 || y >= 300)
+        return;
+
+    if (alpha >= 8)
+    {
+        display.drawPixel(
+            x, y, GxEPD_BLACK
+        );
+    }
+}
+
+// Ajuster un texte à la hauteur disponible.
+// Coupe uniquement à la fin d'un mot.
+static String fitReadingText(
+    const String& original,
+    uint16_t width,
+    uint16_t maxHeight)
+{
+    String text = original;
+
+    text.replace("\r", " ");
+    text.replace("\n", " ");
+    text.trim();
+
+    readingText.setLineGap(3);
+
+    for (int attempt = 0;
+         attempt < 150 && !text.isEmpty();
+         ++attempt)
+    {
+        size_t codepoints = 0;
+
+        for (size_t i = 0; i < text.length(); ++i)
+        {
+            if (((uint8_t)text[i] & 0xC0) != 0x80)
+                ++codepoints;
+        }
+
+        if (codepoints <= 220 &&
+            readingText.measure(
+                text.c_str(), width
+            ) <= maxHeight)
+        {
+            return text;
+        }
+
+        int lastSpace = text.lastIndexOf(' ');
+
+        if (lastSpace <= 0)
+            return "";
+
+        text.remove(lastSpace);
+        text.trim();
+    }
+
+    return "";
+}
+
+void DisplayManager::drawReadingScreen(
+    const ReadingContent& content)
+{
+    String body = fitReadingText(
+        content.text, 360, 170
+    );
+
+    String source = fitReadingText(
+        content.source, 350, 34
+    );
+
+    if (body.isEmpty())
+        body = "تعذر عرض النص";
+
+    if (source.isEmpty())
+        source = "المصدر غير متاح";
+
+    display.setFullWindow();
+    display.firstPage();
+
+    do
+    {
+        display.fillScreen(GxEPD_WHITE);
+
+        // Titre rouge
+        display.fillRoundRect(
+            5, 5, 390, 40,
+            10, GxEPD_RED
+        );
+
+        display.setFont(nullptr);
+        display.setTextColor(GxEPD_WHITE);
+        display.setTextSize(2);
+
+        display.setCursor(94, 18);
+        display.print("LECTURE DU JOUR");
+
+        // Zone de lecture
+        display.drawRoundRect(
+            8, 52, 384, 187,
+            8, GxEPD_BLACK
+        );
+
+        // Texte arabe
+        readingText.draw(
+            body.c_str(),
+            20, 64,
+            360,
+            DAL_RIGHT,
+            readingPixel,
+            nullptr
+        );
+
+        // Référence
+        display.drawRoundRect(
+            8, 246, 384, 45,
+            6, GxEPD_RED
+        );
+
+        readingText.draw(
+            source.c_str(),
+            21, 253,
+            350,
+            DAL_RIGHT,
+            readingPixel,
+            nullptr
+        );
+
+    } while (display.nextPage());
+
+    display.hibernate();
+}
+

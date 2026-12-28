@@ -7,6 +7,8 @@
 #include "ApiManager.h"
 #include <qrcode.h>
 
+struct ReadingContent;
+
 class DisplayManager {
   public:
     
@@ -34,6 +36,10 @@ class DisplayManager {
     void drawWeatherIcon();
     void drawLowBatteryScreen(float voltage, uint8_t percentage);
     void drawWiFiConfigScreen(const String& wifiQRCode, const String& ssid, const String& ip);
+
+    // Draw Page with Quotes
+    void drawReadingScreen(const ReadingContent& content);
+
 
   private:
 
